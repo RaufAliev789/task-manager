@@ -10,4 +10,14 @@ public class Task {
     LocalDate createDateTime;
     LocalDate deadlineDate;
     private TaskPriority priority;
+
+    public Task(Long id, Long creatorId,  Long assignedUserId, TaskStatus status, LocalDate createDateTime, LocalDate deadlineDate, TaskPriority priority) {
+        this.id = id;
+        this.deadlineDate = deadlineDate;
+        this.priority = priority;
+        this.createDateTime = createDateTime;
+        this.status = status;
+        this.assignedUserId = assignedUserId;
+        this.creatorId = creatorId;
+    }
 }
