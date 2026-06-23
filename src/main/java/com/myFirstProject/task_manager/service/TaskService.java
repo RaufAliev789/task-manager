@@ -1,14 +1,15 @@
-package service;
+package com.myFirstProject.task_manager.service;
 
 import com.myFirstProject.task_manager.Task;
 import com.myFirstProject.task_manager.TaskPriority;
 import com.myFirstProject.task_manager.TaskStatus;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-
+@Service
 public class TaskService {
        private final Map<Long, Task> taskMap = Map.of(
               1L, new Task(
@@ -42,8 +43,8 @@ public class TaskService {
 
        /// ///
 
-       public Long getTaskById(Long id){
-           return id;
+       public Task getTaskById(Long id){
+           return taskMap.get(id);
        }
 
        public List<Task> getAllTasks(){

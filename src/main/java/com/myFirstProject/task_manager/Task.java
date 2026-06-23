@@ -1,14 +1,17 @@
 package com.myFirstProject.task_manager;
 
+import lombok.Data;
+
 import java.time.LocalDate;
 
+@Data
 public class Task {
     private Long id;
     private Long creatorId;
     private Long assignedUserId;
     private TaskStatus status;
-    LocalDate createDateTime;
-    LocalDate deadlineDate;
+    private LocalDate createDateTime;
+    private LocalDate deadlineDate;
     private TaskPriority priority;
 
     public Task(Long id, Long creatorId,  Long assignedUserId, TaskStatus status, LocalDate createDateTime, LocalDate deadlineDate, TaskPriority priority) {
