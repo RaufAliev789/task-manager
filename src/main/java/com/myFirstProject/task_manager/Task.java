@@ -1,7 +1,9 @@
 package com.myFirstProject.task_manager;
 
-import java.time.LocalDate;
+import lombok.Data;
 
+import java.time.LocalDate;
+@Data
 public class Task {
     private Long id;
     private Long creatorId;
