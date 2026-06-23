@@ -5,6 +5,7 @@ import com.myFirstProject.task_manager.TaskPriority;
 import com.myFirstProject.task_manager.TaskStatus;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 
@@ -39,6 +40,43 @@ public class TaskService {
                )
        );
 
-    public TaskService() {
-    }
+       /// ///
+
+       public Long getTaskById(Long id){
+           return id;
+       }
+
+       public List<Task> getAllTasks(){
+           return List.of(
+                   new Task(
+                           1L,
+                           1L,
+                           1L,
+                           TaskStatus.CREATED,
+                           LocalDate.now(),
+                           LocalDate.now().plusDays(7),
+                           TaskPriority.Low
+                   ),
+                   new Task(
+                           2L,
+                           2L,
+                           2L,
+                           TaskStatus.IN_PROGRESS,
+                           LocalDate.now(),
+                           LocalDate.now().plusDays(9),
+                           TaskPriority.Medium
+                   ),
+                   new Task(
+                           3L,
+                           3L,
+                           3L,
+                           TaskStatus.DONE,
+                           LocalDate.now(),
+                           LocalDate.now().plusDays(12),
+                           TaskPriority.High
+                   )
+           );
+       }
+
+
 }
