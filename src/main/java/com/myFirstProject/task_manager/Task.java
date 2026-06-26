@@ -13,7 +13,7 @@ public class Task {
     LocalDate deadlineDate;
     private TaskPriority priority;
 
-    public Task(Long id, Long assignedUserId, Long creatorId, TaskStatus status, LocalDate createDateTime, LocalDate deadlineDate, TaskPriority priority) {
+    public Task(Long id, Long creatorId, Long assignedUserId, TaskStatus status, LocalDate createDateTime, LocalDate deadlineDate, TaskPriority priority) {
         this.id = id;
         this.creatorId = creatorId;
         this.assignedUserId = assignedUserId;

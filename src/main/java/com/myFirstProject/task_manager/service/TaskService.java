@@ -6,77 +6,58 @@ import com.myFirstProject.task_manager.TaskStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TaskService {
-       private final Map<Long, Task> taskMap = Map.of(
-              1L, new Task(
-                       1L,
-                       1L,
-                       1L,
-                       TaskStatus.CREATED,
-                       LocalDate.now(),
-                       LocalDate.now().plusDays(7),
-                       TaskPriority.Low
-               ),
-               2L, new Task(
-                       2L,
-                       2L,
-                       2L,
-                       TaskStatus.IN_PROGRESS,
-                       LocalDate.now(),
-                       LocalDate.now().plusDays(9),
-                       TaskPriority.Medium
-               ),
-               3L, new Task(
-                       3L,
-                       3L,
-                       3L,
-                       TaskStatus.DONE,
-                       LocalDate.now(),
-                       LocalDate.now().plusDays(12),
-                       TaskPriority.High
-               )
-       );
+       private final Map<Long, Task> taskMap;
+       private final AtomicLong idCounter;
 
-       /// ///
+    public TaskService() {
+        taskMap = new HashMap<>();
+        idCounter = new AtomicLong();
+    }
+
+    /// ///
 
        public Task getTaskById(Long id){
+//        if(!taskMap.containsKey(id)){
+//            throw new NoSuchElementException("Not found task by id = "  + id);
+//        }
            return taskMap.get(id);
        }
 
        public List<Task> getAllTasks(){
-           return List.of(
-                   new Task(
-                           1L,
-                           1L,
-                           1L,
-                           TaskStatus.CREATED,
-                           LocalDate.now(),
-                           LocalDate.now().plusDays(7),
-                           TaskPriority.Low
-                   ),
-                   new Task(
-                           2L,
-                           2L,
-                           2L,
-                           TaskStatus.IN_PROGRESS,
-                           LocalDate.now(),
-                           LocalDate.now().plusDays(9),
-                           TaskPriority.Medium
-                   ),
-                   new Task(
-                           3L,
-                           3L,
-                           3L,
-                           TaskStatus.DONE,
-                           LocalDate.now(),
-                           LocalDate.now().plusDays(12),
-                           TaskPriority.High
-                   )
+           return taskMap.values().stream().toList();
+       }
+
+       public Task createTask(Task taskToCreate){
+           if(taskToCreate.getId() != null){
+               throw new IllegalArgumentException("Id must be empty");
+           }
+           if(taskToCreate.getStatus() != null){
+               throw new IllegalArgumentException("Status must be empty");
+           }
+
+           var newTask = new Task(
+                   idCounter.incrementAndGet(),
+                   taskToCreate.getCreatorId(),
+                   taskToCreate.getAssignedUserId(),
+                   TaskStatus.CREATED,
+                   taskToCreate.getCreateDateTime(),
+                   taskToCreate.getDeadlineDate(),
+                   TaskPriority.Low
            );
+           taskMap.put(newTask.getId(), newTask);
+           return newTask;
+       }
+
+       public Task updateTask(Long id, Task taskToUpdate){
+
        }
 
 
