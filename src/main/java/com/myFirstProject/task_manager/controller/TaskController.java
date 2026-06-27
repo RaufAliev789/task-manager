@@ -40,7 +40,7 @@ public class TaskController {
                     .body(getTask);
         }catch(NoSuchElementException e){
             log.info("The method 'getTaskById' finished unsuccessfully. id ={} not found", id);
-            return ResponseEntity.status((HttpStatus.NOT_FOUND))
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .build();
         }
 
@@ -50,10 +50,17 @@ public class TaskController {
     @PostMapping()
     public ResponseEntity<Task> createTask(@RequestBody Task taskToCreate){
         log.info("Called 'createTask'");
-        var createdTask = taskService.createTask(taskToCreate);
-        log.info("Called 'createTask' successfully");
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(createdTask);
+        try{
+            var createdTask = taskService.createTask(taskToCreate);
+            log.info("Called 'createTask' successfully");
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(createdTask);
+        }catch(IllegalArgumentException | IllegalStateException e){
+            log.info("Called 'createTask' unsuccessfully");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .build();
+        }
+
     }
 
     @PutMapping("/{id}")
@@ -91,9 +98,15 @@ public class TaskController {
     }
     @PostMapping("/{id}/in_progress")
     public ResponseEntity<Task> in_progressTask(@PathVariable Long id){
-        log.info("Called method 'in_progress': id = {}", id);
-        var task = taskService.in_progressTask(id);
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(task);
+        try{
+            var task = taskService.in_progressTask(id);
+            log.info("Called successfully method 'in_progress': id = {}", id);
+            return ResponseEntity.status(HttpStatus.OK)
+                    .body(task);
+        }catch(IllegalStateException | NoSuchElementException e){
+            log.info("Called unsuccessfully method 'in_progress': id = {}", id);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .build();
+        }
     }
 }

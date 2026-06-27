@@ -40,7 +40,7 @@ public class TaskService {
                throw new IllegalArgumentException("Id must be empty");
            }
            if(taskToCreate.getStatus() != null){
-               throw new IllegalArgumentException("Status must be empty");
+               throw new IllegalStateException("Status must be empty");
            }
 
            var newTask = new Task(
