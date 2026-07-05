@@ -1,38 +1,41 @@
 package com.myFirstProject.task_manager.service;
 
-import com.myFirstProject.task_manager.Task;
-import com.myFirstProject.task_manager.TaskPriority;
-import com.myFirstProject.task_manager.TaskStatus;
+import com.myFirstProject.task_manager.*;
+import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TaskService {
-       private final Map<Long, Task> taskMap;
-       private final AtomicLong idCounter;
+    private static final Logger log = LoggerFactory.getLogger(TaskService.class);
 
-    public TaskService() {
-        taskMap = new HashMap<>();
-        idCounter = new AtomicLong();
+    private final TaskRepository repository;
+
+    public TaskService(TaskRepository repository) {
+        this.repository = repository;
     }
 
     /// ///
 
        public Task getTaskById(Long id){
-        if(!taskMap.containsKey(id)){
-            throw new NoSuchElementException("Not found task by id = "  + id);
-        }
-           return taskMap.get(id);
+            TaskEntity taskEntity = repository.findById(id)
+                    .orElseThrow( () -> new EntityNotFoundException(
+                            "Not found task by id ="  + id
+                    ));
+
+           return toDomainTask(taskEntity);
        }
 
        public List<Task> getAllTasks(){
-           return taskMap.values().stream().toList();
+            List<TaskEntity> allEntities = repository.findAll();
+
+           return allEntities.stream()
+                   .map(this::toDomainTask)
+                   .toList();
        }
 
        public Task createTask(Task taskToCreate){
@@ -43,76 +46,83 @@ public class TaskService {
                throw new IllegalStateException("Status must be empty");
            }
 
-           var newTask = new Task(
-                   idCounter.incrementAndGet(),
+           var entityToSave = new TaskEntity(
+                   null,
                    taskToCreate.getCreatorId(),
                    taskToCreate.getAssignedUserId(),
                    TaskStatus.CREATED,
                    taskToCreate.getCreateDateTime(),
                    taskToCreate.getDeadlineDate(),
-                   TaskPriority.Low
+                   taskToCreate.getPriority()
            );
-           taskMap.put(newTask.getId(), newTask);
-           return newTask;
+
+           var savedEntity = repository.save(entityToSave);
+
+           return toDomainTask(savedEntity);
        }
 
        public Task updateTask(Long id, Task taskToUpdate){
-            if (!taskMap.containsKey(id)){
-                throw new NoSuchElementException("Not found task by id = " + id);
-            }
-            var task = taskMap.get(id);
-            if(taskToUpdate.getStatus() == TaskStatus.DONE){
-                throw new IllegalStateException("Cannot modify task with the status 'DONE': status =" + task.getStatus());
+            var taskEntity = repository.findById(id)
+                    .orElseThrow(() -> new EntityNotFoundException("Not found task by id = " + id));
+
+            if(taskEntity.getStatus() != TaskStatus.CREATED){
+                throw new EntityNotFoundException("Cannot modify task because status is not 'CREATED'. status = " + taskEntity.getStatus());
             }
 
-           var updatedTask = new Task(
-                   task.getId(),
+           var taskToSave = new TaskEntity(
+                   taskEntity.getId(),
                    taskToUpdate.getCreatorId(),
                    taskToUpdate.getAssignedUserId(),
-                   taskToUpdate.getStatus(),
+                   taskEntity.getStatus(),
                    taskToUpdate.getCreateDateTime(),
                    taskToUpdate.getDeadlineDate(),
                    taskToUpdate.getPriority()
            );
-            taskMap.put(task.getId(), updatedTask);
-            return updatedTask;
+
+            var updatedTask = repository.save(taskToSave);
+
+            return toDomainTask(updatedTask);
        }
 
-       public void deleteTask(Long id){
-            if (!taskMap.containsKey(id)){
-                throw new NoSuchElementException("Not found task by id = " + id);
+       @Transactional
+       public void doneTask(Long id){
+            if (!repository.existsById(id)){
+                throw new EntityNotFoundException("Not found task by id = " + id);
             }
-            taskMap.remove(id);
+            repository.setStatus(id, TaskStatus.DONE);
+            log.info("Successfully done task: id = {}", id);
        }
 
 
     public Task in_progressTask(Long id) {
-        if (!taskMap.containsKey(id)){
-            throw new NoSuchElementException("Not found task by id = " + id);
+        var taskEntity = repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Not found task by id"));
+
+        if(taskEntity.getAssignedUserId() == null){
+            throw new EntityNotFoundException("assignedUserId must exist");
         }
 
-        var task = taskMap.get(id);
+        if(taskEntity.getStatus() != TaskStatus.CREATED){
+            throw new EntityNotFoundException("Cannot modify status " + taskEntity.getStatus() + "to status IN_PROGRESS");
+        }
 
-        var isConflict = isTaskConflict(task);
+        var isConflict = isTaskConflict(taskEntity);
         if(isConflict){
             throw new IllegalStateException("Cannot modify status of the task due to conflict");
         }
 
-        var in_progressTask = new Task(
-                task.getId(),
-                task.getCreatorId(),
-                task.getAssignedUserId(),
-                TaskStatus.IN_PROGRESS,
-                task.getCreateDateTime(),
-                task.getDeadlineDate(),
-                task.getPriority()
-        );
-        taskMap.put(task.getId(), in_progressTask);
-        return in_progressTask;
+        taskEntity.setStatus(TaskStatus.IN_PROGRESS);
+        repository.save(taskEntity);
+
+        return toDomainTask(taskEntity);
     }
 
-    private boolean isTaskConflict(Task task){//проверяем пересечения по датам(начало и конец)
-        for(Task existingTask: taskMap.values()){
+    private boolean isTaskConflict(TaskEntity task){//проверяем пересечения по датам(начало и конец)
+        var allTasks = repository.findAll();
+
+        var activeTaskCount = 0;
+
+        for(TaskEntity existingTask: allTasks){
             if(task.getId().equals(existingTask.getId())){
                 continue;
             }
@@ -120,11 +130,34 @@ public class TaskService {
             if(!task.getAssignedUserId().equals(existingTask.getAssignedUserId())){
                 continue;
             }
+
+            if(!existingTask.getStatus().equals(TaskStatus.IN_PROGRESS)){
+                continue;
+            }
+
+            activeTaskCount++;
+
+            if(activeTaskCount >= 5){
+                return true;
+            }
+
             if(task.getCreateDateTime().isBefore(existingTask.getDeadlineDate())
                 && existingTask.getCreateDateTime().isBefore(task.getDeadlineDate())){
                     return true;
             }
         }
         return false;
+    }
+
+    private Task toDomainTask (TaskEntity task){
+        return new Task(
+                task.getId(),
+                task.getCreatorId(),
+                task.getAssignedUserId(),
+                task.getStatus(),
+                task.getCreateDateTime(),
+                task.getDeadlineDate(),
+                task.getPriority()
+        );
     }
 }
