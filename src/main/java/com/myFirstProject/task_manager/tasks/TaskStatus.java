@@ -1,4 +1,4 @@
-package com.myFirstProject.task_manager;
+package com.myFirstProject.task_manager.tasks;
 
 public enum TaskStatus {
     CREATED,
